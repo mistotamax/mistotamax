@@ -80,7 +80,19 @@ func LoadDataset(path string) (Dataset, error) {
 	if len(data) > MaxDatasetSize {
 		return d, fmt.Errorf("файл перевищує 1 MiB")
 	}
+	var raw struct {
+		Values []*int `json:"values"`
+	}
 
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return d, err
+	}
+
+	for _, value := range raw.Values {
+		if value == nil {
+			return d, fmt.Errorf("значення null заборонено")
+		}
+	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 
