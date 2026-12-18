@@ -1,10 +1,9 @@
 package main
 
 import (
-	"bufio"
+	"flag"
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
 
 	"github.com/compilyator/VNTU_GoLang/labs/Lab2Data/pageviews"
@@ -26,45 +25,74 @@ func category(v int) int {
 }
 
 func main() {
+	if len(os.Args) < 2 {
+		printHelp()
+		os.Exit(1)
+	}
+
+	switch os.Args[1] {
+	case "analyze":
+		runAnalyze()
+	case "help", "--help", "-h":
+		printHelp()
+	case "version":
+		fmt.Println("Wiki Analyzer v1.0.0")
+	default:
+		fmt.Fprintln(os.Stderr, "Невідома команда:", os.Args[1])
+		os.Exit(1)
+	}
+}
+
+func printHelp() {
+	fmt.Println("Доступні команди:")
+	fmt.Println("  analyze --count 5 --subject \"Кібербезпека\" --seed 42")
+	fmt.Println("  help")
+	fmt.Println("  version")
+}
+
+func runAnalyze() {
 	fmt.Println("Варіант 11 — Перегляди Вікіпедії")
 	fmt.Println("Показник: перегляди статті за добу; одиниця: перегляди/добу; діапазон: 0–1000000")
 	for _, name := range categoryNames {
 		fmt.Println("Категорія:", name)
 	}
-	reader := bufio.NewReader(os.Stdin)
-	fmt.Print("Введіть кількість днів (5–100): ")
-	countText, err := reader.ReadString('\n')
-	if err != nil && len(countText) == 0 {
-		fmt.Fprintln(os.Stderr, "Помилка читання кількості:", err)
-		return
-	}
-	count, err := strconv.Atoi(strings.TrimSpace(countText))
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "Помилка: кількість має бути цілим числом")
-		return
-	}
-	if count < 5 || count > 100 {
+	count := flag.Int("count", 0, "Кількість днів")
+	subject := flag.String("subject", "", "Назва статті")
+	seed := flag.Int64("seed", 0, "Початкове значення генератора")
+	flag.CommandLine.Parse(os.Args[2:])
+
+	if *count < 5 || *count > 100 {
 		fmt.Fprintln(os.Stderr, "Помилка: кількість має бути від 5 до 100")
-		return
+		os.Exit(1)
 	}
-	fmt.Print("Введіть назву статті Вікіпедії: ")
-	articleText, err := reader.ReadString('\n')
-	if err != nil && len(articleText) == 0 {
-		fmt.Fprintln(os.Stderr, "Помилка читання назви статті:", err)
-		return
-	}
-	article := strings.TrimSpace(articleText)
+
+	article := strings.TrimSpace(*subject)
 	if article == "" {
 		fmt.Fprintln(os.Stderr, "Помилка: назва статті не може бути порожньою")
-		return
+		os.Exit(1)
 	}
-	values, err := pageviews.Generate(count, article)
+
+	var values []int
+	var err error
+
+	seedProvided := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "seed" {
+			seedProvided = true
+		}
+	})
+
+	if seedProvided {
+		values, err = pageviews.GenerateWithSeed(*count, article, *seed)
+	} else {
+		values, err = pageviews.Generate(*count, article)
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Помилка генератора:", err)
 		return
 	}
-	if len(values) != count {
-		fmt.Fprintf(os.Stderr, "Помилка: очікувалось %d значень, отримано %d\n", count, len(values))
+	if len(values) != *count {
+		fmt.Fprintf(os.Stderr, "Помилка: очікувалось %d значень, отримано %d\n", *count, len(values))
 		return
 	}
 	for i, v := range values {
