@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"wiki/analyzer"
 
 	"github.com/compilyator/VNTU_GoLang/labs/Lab2Data/pageviews"
 )
@@ -102,7 +103,7 @@ func runAnalyze() {
 		}
 	}
 	fmt.Printf("Стаття: %s\nДані (переглядів/добу): %v\n", article, values)
-	result, err := Analyze(values)
+	result, err := analyzer.Analyze(values)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Помилка аналізу:", err)
 		return

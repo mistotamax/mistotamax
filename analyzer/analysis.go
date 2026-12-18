@@ -1,4 +1,4 @@
-package main
+package analyzer
 
 import (
 	"fmt"
@@ -17,9 +17,19 @@ type AnalysisResult struct {
 	Match        bool
 }
 
-func Analyze(values []int) (AnalysisResult, error) {
-	result := AnalysisResult{}
+func NewAnalysisResult() AnalysisResult {
+	return AnalysisResult{
+		NestedCounts: make(map[int]int),
+		MapCounts:    make(map[int]int),
+	}
+}
 
+func (r AnalysisResult) AlgorithmsMatch() bool {
+	return reflect.DeepEqual(r.NestedCounts, r.MapCounts)
+}
+
+func Analyze(values []int) (AnalysisResult, error) {
+	result := NewAnalysisResult()
 	if len(values) < 5 || len(values) > 100 {
 		return result, fmt.Errorf("кількість значень має бути від 5 до 100")
 	}
@@ -27,8 +37,6 @@ func Analyze(values []int) (AnalysisResult, error) {
 	result.Count = len(values)
 	result.Min = values[0]
 	result.Max = values[0]
-	result.NestedCounts = make(map[int]int)
-	result.MapCounts = make(map[int]int)
 
 	for _, v := range values {
 		if v < 0 || v > 1000000 {
@@ -77,10 +85,7 @@ func Analyze(values []int) (AnalysisResult, error) {
 		result.NestedCounts[v] = count
 	}
 
-	result.Match = reflect.DeepEqual(
-		result.NestedCounts,
-		result.MapCounts,
-	)
+	result.Match = result.AlgorithmsMatch()
 
 	return result, nil
 }
