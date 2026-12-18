@@ -56,7 +56,32 @@
 
         .subtitle {
             text-align: center;
-        }
+        }@media (max-width: 600px) {
+    body {
+        margin: 12px auto;
+        padding: 0 10px;
+    }
+
+    h1 {
+        font-size: 22px;
+    }
+
+    th, td {
+        padding: 5px;
+        font-size: 13px;
+    }
+}
+
+@media print {
+    body {
+        max-width: none;
+        margin: 0;
+    }
+
+    tr {
+        break-inside: avoid;
+    }
+}
     </style>
 </head>
 <body>
