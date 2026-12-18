@@ -1,0 +1,238 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Аналіз переглядів Вікіпедії</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            color: #222;
+            background: #fff;
+            max-width: 960px;
+            margin: 30px auto;
+            padding: 0 16px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 26px;
+        }
+
+        h2 {
+            font-size: 20px;
+            border-bottom: 1px solid #aaa;
+            padding-bottom: 6px;
+            margin-top: 28px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        th, td {
+            border: 1px solid #aaa;
+            padding: 8px;
+            text-align: left;
+        }
+
+        th {
+            background: #e8e8e8;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f5f5f5;
+        }
+
+        .note {
+            color: #444;
+            font-size: 14px;
+        }
+
+        .subtitle {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Аналіз переглядів Вікіпедії</h1>
+<p class="subtitle">Варіант №11</p>
+
+<h2>Загальна інформація</h2>
+
+<table>
+    <tbody>
+        <tr>
+            <th scope="row">Стаття</th>
+            <td>Кібербезпека</td>
+        </tr>
+        <tr>
+            <th scope="row">Режим</th>
+            <td>offline</td>
+        </tr>
+        <tr>
+            <th scope="row">Походження даних</th>
+            <td>generator</td>
+        </tr>
+        <tr>
+            <th scope="row">Час отримання</th>
+            <td>2026-12-18T22:07:22&#43;02:00</td>
+        </tr>
+        <tr>
+            <th scope="row">Час формування звіту</th>
+            <td>2026-12-18T22:34:29&#43;02:00</td>
+        </tr>
+        <tr>
+            <th scope="row">Одиниця вимірювання</th>
+            <td>перегляди/добу</td>
+        </tr>
+        <tr>
+            <th scope="row">Версія JSON-схеми</th>
+            <td>1</td>
+        </tr>
+        <tr>
+            <th scope="row">Seed</th>
+            <td>42</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Основні статистичні показники</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th scope="col">Показник</th>
+            <th scope="col">Значення</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><td>Кількість днів</td><td>5</td></tr>
+        <tr><td>Сума переглядів</td><td>519800</td></tr>
+        <tr><td>Мінімум</td><td>800</td></tr>
+        <tr><td>Максимум</td><td>420000</td></tr>
+        <tr>
+            <td>Середнє</td>
+            <td>103960.00</td>
+        </tr>
+    </tbody>
+</table>
+
+<p class="note">
+    Середнє значення — сума переглядів, поділена
+    на кількість днів. Відображається з округленням
+    до двох знаків після крапки.
+</p>
+
+<h2>Розподіл за категоріями</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th scope="col">Категорія</th>
+            <th scope="col">Кількість днів</th>
+        </tr>
+    </thead>
+    <tbody>
+        
+        <tr>
+            <td>Низька увага (0–4999)</td>
+            <td>1</td>
+        </tr>
+        
+        <tr>
+            <td>Звичайна (5000–49999)</td>
+            <td>2</td>
+        </tr>
+        
+        <tr>
+            <td>Висока (50000–199999)</td>
+            <td>1</td>
+        </tr>
+        
+        <tr>
+            <td>Пікова (200000–1000000)</td>
+            <td>1</td>
+        </tr>
+        
+    </tbody>
+</table>
+
+<h2>Повторювані значення</h2>
+
+
+<table>
+    <thead>
+        <tr>
+            <th scope="col">Перегляди</th>
+            <th scope="col">Частота</th>
+        </tr>
+    </thead>
+    <tbody>
+        
+        <tr>
+            <td>12500</td>
+            <td>2</td>
+        </tr>
+        
+    </tbody>
+</table>
+
+
+<p>
+    Збіг результатів двох алгоритмів:
+    <strong>Так</strong>
+</p>
+
+<h2>Початкові дані</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th scope="col">Номер дня</th>
+            <th scope="col">Перегляди за добу</th>
+        </tr>
+    </thead>
+    <tbody>
+        
+        <tr>
+            <td>1</td>
+            <td>420000</td>
+        </tr>
+        
+        <tr>
+            <td>2</td>
+            <td>12500</td>
+        </tr>
+        
+        <tr>
+            <td>3</td>
+            <td>800</td>
+        </tr>
+        
+        <tr>
+            <td>4</td>
+            <td>12500</td>
+        </tr>
+        
+        <tr>
+            <td>5</td>
+            <td>74000</td>
+        </tr>
+        
+    </tbody>
+</table>
+
+<p class="note">
+    Початкові значення наведено в порядку отримання.
+    Повторювані значення збережено.
+</p>
+
+</body>
+</html>

@@ -60,6 +60,8 @@ func printHelp() {
 	fmt.Println("  version")
 	fmt.Println("Типовий режим: online")
 	fmt.Println("Типовий вхідний файл offline: dataset.json")
+	fmt.Println("  analyze --mode offline --report report.html")
+	fmt.Println("--report доступний в обох режимах.")
 	fmt.Println("Наявні файли не перезаписуються.")
 }
 
@@ -70,7 +72,7 @@ func runAnalyze() {
 	seed := flag.Int64("seed", 0, "Початкове значення генератора")
 	save := flag.String("save", "", "Шлях нового JSON-файла")
 	input := flag.String("input", "dataset.json", "Шлях вхідного JSON-файла")
-
+	report := flag.String("report", "", "Шлях нового HTML-звіту")
 	flag.CommandLine.Parse(os.Args[2:])
 
 	if flag.NArg() > 0 {
@@ -94,7 +96,9 @@ func runAnalyze() {
 	if provided["input"] && strings.TrimSpace(*input) == "" {
 		fail(2, "порожній шлях --input")
 	}
-
+	if provided["report"] && strings.TrimSpace(*report) == "" {
+		fail(2, "порожній шлях --report")
+	}
 	var dataset analyzer.Dataset
 	var err error
 
@@ -171,19 +175,42 @@ func runAnalyze() {
 		fail(1, err.Error())
 	}
 
-	printResult(dataset, result, *mode)
+	var jsonData, htmlData []byte
 
 	if provided["save"] {
-		data, err := analyzer.EncodeDataset(dataset)
+		jsonData, err = analyzer.EncodeDataset(dataset)
 		if err != nil {
 			fail(1, err.Error())
 		}
+	}
 
-		if err := analyzer.WriteNewFile(*save, data); err != nil {
+	if provided["report"] {
+		htmlData, err = analyzer.RenderReport(
+			dataset, result, *mode, time.Now(),
+		)
+		if err != nil {
+			fail(1, "формування HTML: "+err.Error())
+		}
+	}
+
+	printResult(dataset, result, *mode)
+
+	if provided["save"] {
+		if err := analyzer.WriteNewFile(*save, jsonData); err != nil {
 			fail(1, "запис "+*save+": "+err.Error())
 		}
-
 		fmt.Println("JSON збережено:", *save)
+	}
+
+	if provided["report"] {
+		if err := analyzer.WriteNewFile(*report, htmlData); err != nil {
+			if provided["save"] {
+				fail(1, "JSON збережено: "+*save+
+					"; помилка запису HTML: "+err.Error())
+			}
+			fail(1, "запис HTML: "+err.Error())
+		}
+		fmt.Println("HTML-звіт збережено:", *report)
 	}
 }
 
