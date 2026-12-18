@@ -134,35 +134,9 @@ func runAnalyze() {
 			fail(2, "назва статті не може перевищувати 100 символів")
 		}
 
-		var values []int
-		var usedSeed *int64
-
-		if provided["seed"] {
-			values, err = pageviews.GenerateWithSeed(
-				*count, article, *seed,
-			)
-			usedSeed = seed
-		} else {
-			values, err = pageviews.Generate(*count, article)
-		}
-
+		dataset, err = obtainDataset(*mode, *input, *count, article, seed, provided["seed"])
 		if err != nil {
-			fail(1, "помилка генератора: "+err.Error())
-		}
-
-		if len(values) != *count {
-			fail(1, "генератор повернув неправильну кількість значень")
-		}
-
-		dataset = analyzer.Dataset{
-			SchemaVersion: 1,
-			Variant:       11,
-			Subject:       article,
-			Values:        values,
-			Unit:          "перегляди/добу",
-			Source:        "generator",
-			ObtainedAt:    time.Now().Format(time.RFC3339),
-			Seed:          usedSeed,
+			fail(1, err.Error())
 		}
 	} else {
 		for _, name := range []string{
@@ -173,7 +147,7 @@ func runAnalyze() {
 			}
 		}
 
-		dataset, err = analyzer.LoadDataset(*input)
+		dataset, err = obtainDataset(*mode, *input, 0, "", seed, false)
 		if err != nil {
 			fail(1, "читання "+*input+": "+err.Error())
 		}
@@ -279,4 +253,43 @@ func printRepeats(counts map[int]int) {
 	for _, value := range values {
 		fmt.Printf("  %d — %d разів\n", value, counts[value])
 	}
+}
+
+var generateValues = pageviews.Generate
+var generateSeededValues = pageviews.GenerateWithSeed
+
+func obtainDataset(mode, input string, count int, article string, seed *int64, hasSeed bool) (analyzer.Dataset, error) {
+	if mode == "offline" {
+		return analyzer.LoadDataset(input)
+	}
+
+	var values []int
+	var err error
+	var usedSeed *int64
+
+	if hasSeed {
+		values, err = generateSeededValues(count, article, *seed)
+		usedSeed = seed
+	} else {
+		values, err = generateValues(count, article)
+	}
+
+	if err != nil {
+		return analyzer.Dataset{}, fmt.Errorf("помилка генератора: %w", err)
+	}
+
+	if len(values) != count {
+		return analyzer.Dataset{}, fmt.Errorf("генератор повернув неправильну кількість значень")
+	}
+
+	return analyzer.Dataset{
+		SchemaVersion: 1,
+		Variant:       11,
+		Subject:       article,
+		Values:        values,
+		Unit:          "перегляди/добу",
+		Source:        "generator",
+		ObtainedAt:    time.Now().Format(time.RFC3339),
+		Seed:          usedSeed,
+	}, nil
 }
