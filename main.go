@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -98,6 +99,18 @@ func runAnalyze() {
 	}
 	if provided["report"] && strings.TrimSpace(*report) == "" {
 		fail(2, "порожній шлях --report")
+	}
+	if provided["save"] && provided["report"] {
+		savePath, saveErr := filepath.Abs(*save)
+		reportPath, reportErr := filepath.Abs(*report)
+
+		if saveErr != nil || reportErr != nil {
+			fail(2, "некоректний шлях вихідного файла")
+		}
+
+		if strings.EqualFold(savePath, reportPath) {
+			fail(2, "шляхи --save і --report мають відрізнятися")
+		}
 	}
 	var dataset analyzer.Dataset
 	var err error
