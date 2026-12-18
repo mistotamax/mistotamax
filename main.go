@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"fmt"
 	"os"
-	"reflect"
 	"strconv"
 	"strings"
 
@@ -24,80 +23,6 @@ func category(v int) int {
 	default:
 		return 3
 	}
-}
-
-func analyze(values []int) {
-	if len(values) == 0 {
-		fmt.Println("Немає даних для аналізу")
-		return
-	}
-	sum, min, max := 0, values[0], values[0]
-	categories := map[int]int{0: 0, 1: 0, 2: 0, 3: 0}
-	frequencies := make(map[int]int)
-	for _, v := range values {
-		sum += v
-		if v < min {
-			min = v
-		}
-		if v > max {
-			max = v
-		}
-		categories[category(v)]++
-		frequencies[v]++
-	}
-	fmt.Printf("Кількість днів: %d\nСума переглядів: %d\nМінімум: %d\nМаксимум: %d\nСереднє: %.2f переглядів/добу\n", len(values), sum, min, max, float64(sum)/float64(len(values)))
-	fmt.Println("Категорії:")
-	for i, name := range categoryNames {
-		fmt.Printf("  %s: %d\n", name, categories[i])
-	}
-	fmt.Println("Повтори (вкладені цикли):")
-	foundNested := false
-	nestedCounts := make(map[int]int)
-	for i, v := range values {
-		seen := false
-		for j := 0; j < i; j++ {
-			if values[j] == v {
-				seen = true
-				break
-			}
-		}
-		if seen {
-			continue
-		}
-		count := 0
-		for _, other := range values {
-			if other == v {
-				count++
-			}
-		}
-		nestedCounts[v] = count
-		if count > 1 {
-			fmt.Printf("  %d — %d разів\n", v, count)
-			foundNested = true
-		}
-	}
-	if !foundNested {
-		fmt.Println("  Повторів немає")
-	}
-	fmt.Println("Повтори (map):")
-	foundMap := false
-	for i, v := range values {
-		seen := false
-		for j := 0; j < i; j++ {
-			if values[j] == v {
-				seen = true
-				break
-			}
-		}
-		if !seen && frequencies[v] > 1 {
-			fmt.Printf("  %d — %d разів\n", v, frequencies[v])
-			foundMap = true
-		}
-	}
-	if !foundMap {
-		fmt.Println("  Повторів немає")
-	}
-	fmt.Printf("Результати алгоритмів збігаються: %t\n", reflect.DeepEqual(nestedCounts, frequencies))
 }
 
 func main() {
@@ -149,5 +74,44 @@ func main() {
 		}
 	}
 	fmt.Printf("Стаття: %s\nДані (переглядів/добу): %v\n", article, values)
-	analyze(values)
+	result, err := Analyze(values)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "Помилка аналізу:", err)
+		return
+	}
+	fmt.Println("Кількість днів:", result.Count)
+	fmt.Println("Сума переглядів:", result.Sum)
+	fmt.Println("Мінімум:", result.Min)
+	fmt.Println("Максимум:", result.Max)
+	fmt.Printf("Середнє: %.2f\n", result.Average)
+	fmt.Println("Категорії:")
+	for i, name := range categoryNames {
+		fmt.Printf("  %s: %d\n", name, result.Categories[i])
+	}
+
+	fmt.Println("Повтори (вкладені цикли):")
+	foundNested := false
+	for v, count := range result.NestedCounts {
+		if count > 1 {
+			fmt.Printf("  %d — %d разів\n", v, count)
+			foundNested = true
+		}
+	}
+	if !foundNested {
+		fmt.Println("  Повторів немає")
+	}
+
+	fmt.Println("Повтори (map):")
+	foundMap := false
+	for v, count := range result.MapCounts {
+		if count > 1 {
+			fmt.Printf("  %d — %d разів\n", v, count)
+			foundMap = true
+		}
+	}
+	if !foundMap {
+		fmt.Println("  Повторів немає")
+	}
+
+	fmt.Printf("Результати алгоритмів збігаються: %t\n", result.Match)
 }
