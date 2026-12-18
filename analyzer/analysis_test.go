@@ -126,3 +126,18 @@ func TestGeneratorWithSeed(t *testing.T) {
 		t.Errorf("Unexpected analysis result: %+v", result)
 	}
 }
+func TestSortedRepeatValues(t *testing.T) {
+	counts := map[int]int{
+		74000: 2,
+		800:   3,
+		12500: 2,
+		5000:  1,
+	}
+
+	want := []int{800, 12500, 74000}
+	got := SortedRepeatValues(counts)
+
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("отримано %v, очікувалось %v", got, want)
+	}
+}

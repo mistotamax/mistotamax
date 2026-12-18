@@ -3,7 +3,28 @@ package analyzer
 import (
 	"fmt"
 	"reflect"
+	"sort"
 )
+
+type AnalysisInput struct {
+	values []int
+}
+
+func NewAnalysisInput(values []int) (AnalysisInput, error) {
+	if len(values) < 5 || len(values) > 100 {
+		return AnalysisInput{}, fmt.Errorf("кількість значень має бути від 5 до 100")
+	}
+
+	for _, v := range values {
+		if v < 0 || v > 1000000 {
+			return AnalysisInput{}, fmt.Errorf("недопустиме значення: %d", v)
+		}
+	}
+
+	return AnalysisInput{
+		values: append([]int(nil), values...),
+	}, nil
+}
 
 type AnalysisResult struct {
 	Count        int
@@ -28,21 +49,31 @@ func (r AnalysisResult) AlgorithmsMatch() bool {
 	return reflect.DeepEqual(r.NestedCounts, r.MapCounts)
 }
 
-func Analyze(values []int) (AnalysisResult, error) {
-	result := NewAnalysisResult()
-	if len(values) < 5 || len(values) > 100 {
-		return result, fmt.Errorf("кількість значень має бути від 5 до 100")
+func calculateCategories(values []int) [4]int {
+	var categories [4]int
+
+	for _, v := range values {
+		switch {
+		case v < 5000:
+			categories[0]++
+		case v < 50000:
+			categories[1]++
+		case v < 200000:
+			categories[2]++
+		default:
+			categories[3]++
+		}
 	}
 
+	return categories
+}
+
+func calculateStatistics(values []int, result *AnalysisResult) {
 	result.Count = len(values)
 	result.Min = values[0]
 	result.Max = values[0]
 
 	for _, v := range values {
-		if v < 0 || v > 1000000 {
-			return AnalysisResult{}, fmt.Errorf("недопустиме значення: %d", v)
-		}
-
 		result.Sum += v
 
 		if v < result.Min {
@@ -52,40 +83,68 @@ func Analyze(values []int) (AnalysisResult, error) {
 		if v > result.Max {
 			result.Max = v
 		}
-
-		switch {
-		case v < 5000:
-			result.Categories[0]++
-		case v < 50000:
-			result.Categories[1]++
-		case v < 200000:
-			result.Categories[2]++
-		default:
-			result.Categories[3]++
-		}
-
-		result.MapCounts[v]++
 	}
 
 	result.Average = float64(result.Sum) / float64(result.Count)
+}
+
+func countNested(values []int) map[int]int {
+	counts := make(map[int]int)
 
 	for _, v := range values {
-		if _, exists := result.NestedCounts[v]; exists {
+		if _, exists := counts[v]; exists {
 			continue
 		}
 
 		count := 0
-
 		for _, other := range values {
 			if other == v {
 				count++
 			}
 		}
 
-		result.NestedCounts[v] = count
+		counts[v] = count
 	}
 
+	return counts
+}
+
+func countMap(values []int) map[int]int {
+	counts := make(map[int]int)
+
+	for _, v := range values {
+		counts[v]++
+	}
+
+	return counts
+}
+
+func Analyze(values []int) (AnalysisResult, error) {
+	input, err := NewAnalysisInput(values)
+	if err != nil {
+		return AnalysisResult{}, err
+	}
+
+	values = input.values
+	result := NewAnalysisResult()
+
+	calculateStatistics(values, &result)
+	result.Categories = calculateCategories(values)
+	result.NestedCounts = countNested(values)
+	result.MapCounts = countMap(values)
 	result.Match = result.AlgorithmsMatch()
 
 	return result, nil
+}
+func SortedRepeatValues(counts map[int]int) []int {
+	var values []int
+
+	for value, count := range counts {
+		if count > 1 {
+			values = append(values, value)
+		}
+	}
+
+	sort.Ints(values)
+	return values
 }

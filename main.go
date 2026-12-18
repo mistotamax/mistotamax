@@ -12,23 +12,19 @@ import (
 
 var categoryNames = []string{"Низька увага (0–4999)", "Звичайна (5000–49999)", "Висока (50000–199999)", "Пікова (200000–1000000)"}
 
-func category(v int) int {
-	switch {
-	case v < 5000:
-		return 0
-	case v < 50000:
-		return 1
-	case v < 200000:
-		return 2
-	default:
-		return 3
-	}
-}
-
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "--" {
+		os.Args = append(os.Args[:1], os.Args[2:]...)
+	}
+
 	if len(os.Args) < 2 {
-		printHelp()
-		os.Exit(1)
+		fmt.Fprintln(os.Stderr, "Помилка: не вказано команду. Використайте help")
+		os.Exit(2)
+	}
+
+	if os.Args[1] != "analyze" && len(os.Args) > 2 {
+		fmt.Fprintln(os.Stderr, "Помилка: зайві аргументи")
+		os.Exit(2)
 	}
 
 	switch os.Args[1] {
@@ -40,11 +36,13 @@ func main() {
 		fmt.Println("Wiki Analyzer v1.0.0")
 	default:
 		fmt.Fprintln(os.Stderr, "Невідома команда:", os.Args[1])
-		os.Exit(1)
+		os.Exit(2)
 	}
 }
 
 func printHelp() {
+	fmt.Println("Wiki Analyzer — аналізатор переглядів Вікіпедії")
+	fmt.Println("Варіант 11 — Перегляди Вікіпедії")
 	fmt.Println("Доступні команди:")
 	fmt.Println("  analyze --count 5 --subject \"Кібербезпека\" --seed 42")
 	fmt.Println("  help")
@@ -52,27 +50,29 @@ func printHelp() {
 }
 
 func runAnalyze() {
-	fmt.Println("Варіант 11 — Перегляди Вікіпедії")
-	fmt.Println("Показник: перегляди статті за добу; одиниця: перегляди/добу; діапазон: 0–1000000")
-	for _, name := range categoryNames {
-		fmt.Println("Категорія:", name)
-	}
 	count := flag.Int("count", 0, "Кількість днів")
 	subject := flag.String("subject", "", "Назва статті")
 	seed := flag.Int64("seed", 0, "Початкове значення генератора")
 	flag.CommandLine.Parse(os.Args[2:])
+	if flag.NArg() > 0 {
+		fmt.Fprintln(os.Stderr, "Помилка: зайві аргументи")
+		os.Exit(2)
+	}
 
 	if *count < 5 || *count > 100 {
 		fmt.Fprintln(os.Stderr, "Помилка: кількість має бути від 5 до 100")
-		os.Exit(1)
+		os.Exit(2)
 	}
 
 	article := strings.TrimSpace(*subject)
 	if article == "" {
 		fmt.Fprintln(os.Stderr, "Помилка: назва статті не може бути порожньою")
-		os.Exit(1)
+		os.Exit(2)
 	}
-
+	if len([]rune(article)) > 100 {
+		fmt.Fprintln(os.Stderr, "Помилка: назва статті не може перевищувати 100 символів")
+		os.Exit(2)
+	}
 	var values []int
 	var err error
 
@@ -90,23 +90,29 @@ func runAnalyze() {
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Помилка генератора:", err)
-		return
+		os.Exit(1)
 	}
 	if len(values) != *count {
 		fmt.Fprintf(os.Stderr, "Помилка: очікувалось %d значень, отримано %d\n", *count, len(values))
-		return
+		os.Exit(1)
 	}
 	for i, v := range values {
 		if v < 0 || v > 1000000 {
 			fmt.Fprintf(os.Stderr, "Помилка: значення %d поза діапазоном (індекс %d)\n", v, i)
-			return
+			os.Exit(1)
 		}
 	}
-	fmt.Printf("Стаття: %s\nДані (переглядів/добу): %v\n", article, values)
 	result, err := analyzer.Analyze(values)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Помилка аналізу:", err)
-		return
+		os.Exit(1)
+	}
+	fmt.Printf("Стаття: %s\nДані (переглядів/добу): %v\n", article, values)
+
+	fmt.Println("Варіант 11 — Перегляди Вікіпедії")
+	fmt.Println("Показник: перегляди статті за добу; одиниця: перегляди/добу; діапазон: 0–1000000")
+	for _, name := range categoryNames {
+		fmt.Println("Категорія:", name)
 	}
 	fmt.Println("Кількість днів:", result.Count)
 	fmt.Println("Сума переглядів:", result.Sum)
@@ -120,7 +126,8 @@ func runAnalyze() {
 
 	fmt.Println("Повтори (вкладені цикли):")
 	foundNested := false
-	for v, count := range result.NestedCounts {
+	for _, v := range analyzer.SortedRepeatValues(result.NestedCounts) {
+		count := result.NestedCounts[v]
 		if count > 1 {
 			fmt.Printf("  %d — %d разів\n", v, count)
 			foundNested = true
@@ -132,7 +139,8 @@ func runAnalyze() {
 
 	fmt.Println("Повтори (map):")
 	foundMap := false
-	for v, count := range result.MapCounts {
+	for _, v := range analyzer.SortedRepeatValues(result.MapCounts) {
+		count := result.MapCounts[v]
 		if count > 1 {
 			fmt.Printf("  %d — %d разів\n", v, count)
 			foundMap = true
