@@ -5,12 +5,24 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
+
 	"wiki/analyzer"
 
 	"github.com/compilyator/VNTU_GoLang/labs/Lab2Data/pageviews"
 )
 
-var categoryNames = []string{"Низька увага (0–4999)", "Звичайна (5000–49999)", "Висока (50000–199999)", "Пікова (200000–1000000)"}
+var categoryNames = []string{
+	"Низька увага (0–4999)",
+	"Звичайна (5000–49999)",
+	"Висока (50000–199999)",
+	"Пікова (200000–1000000)",
+}
+
+func fail(code int, message string) {
+	fmt.Fprintln(os.Stderr, "Помилка:", message)
+	os.Exit(code)
+}
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "--" {
@@ -18,13 +30,11 @@ func main() {
 	}
 
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "Помилка: не вказано команду. Використайте help")
-		os.Exit(2)
+		fail(2, "не вказано команду. Використайте help")
 	}
 
 	if os.Args[1] != "analyze" && len(os.Args) > 2 {
-		fmt.Fprintln(os.Stderr, "Помилка: зайві аргументи")
-		os.Exit(2)
+		fail(2, "зайві аргументи")
 	}
 
 	switch os.Args[1] {
@@ -33,10 +43,9 @@ func main() {
 	case "help", "--help", "-h":
 		printHelp()
 	case "version":
-		fmt.Println("Wiki Analyzer v1.0.0")
+		fmt.Println("Wiki Analyzer v2.0.0")
 	default:
-		fmt.Fprintln(os.Stderr, "Невідома команда:", os.Args[1])
-		os.Exit(2)
+		fail(2, "невідома команда: "+os.Args[1])
 	}
 }
 
@@ -44,111 +53,190 @@ func printHelp() {
 	fmt.Println("Wiki Analyzer — аналізатор переглядів Вікіпедії")
 	fmt.Println("Варіант 11 — Перегляди Вікіпедії")
 	fmt.Println("Доступні команди:")
-	fmt.Println("  analyze --count 5 --subject \"Кібербезпека\" --seed 42")
+	fmt.Println("  analyze --mode online --count 5 --subject \"Кібербезпека\"")
+	fmt.Println("  analyze --mode online --count 5 --subject Wiki --seed 42 --save dataset.json")
+	fmt.Println("  analyze --mode offline --input dataset.json")
 	fmt.Println("  help")
 	fmt.Println("  version")
+	fmt.Println("Типовий режим: online")
+	fmt.Println("Типовий вхідний файл offline: dataset.json")
+	fmt.Println("Наявні файли не перезаписуються.")
 }
 
 func runAnalyze() {
+	mode := flag.String("mode", "online", "Режим online або offline")
 	count := flag.Int("count", 0, "Кількість днів")
 	subject := flag.String("subject", "", "Назва статті")
 	seed := flag.Int64("seed", 0, "Початкове значення генератора")
+	save := flag.String("save", "", "Шлях нового JSON-файла")
+	input := flag.String("input", "dataset.json", "Шлях вхідного JSON-файла")
+
 	flag.CommandLine.Parse(os.Args[2:])
+
 	if flag.NArg() > 0 {
-		fmt.Fprintln(os.Stderr, "Помилка: зайві аргументи")
-		os.Exit(2)
+		fail(2, "зайві аргументи")
 	}
 
-	if *count < 5 || *count > 100 {
-		fmt.Fprintln(os.Stderr, "Помилка: кількість має бути від 5 до 100")
-		os.Exit(2)
-	}
+	provided := make(map[string]bool)
 
-	article := strings.TrimSpace(*subject)
-	if article == "" {
-		fmt.Fprintln(os.Stderr, "Помилка: назва статті не може бути порожньою")
-		os.Exit(2)
-	}
-	if len([]rune(article)) > 100 {
-		fmt.Fprintln(os.Stderr, "Помилка: назва статті не може перевищувати 100 символів")
-		os.Exit(2)
-	}
-	var values []int
-	var err error
-
-	seedProvided := false
 	flag.Visit(func(f *flag.Flag) {
-		if f.Name == "seed" {
-			seedProvided = true
-		}
+		provided[f.Name] = true
 	})
 
-	if seedProvided {
-		values, err = pageviews.GenerateWithSeed(*count, article, *seed)
+	if *mode != "online" && *mode != "offline" {
+		fail(2, "невідомий режим")
+	}
+
+	if provided["save"] && strings.TrimSpace(*save) == "" {
+		fail(2, "порожній шлях --save")
+	}
+
+	if provided["input"] && strings.TrimSpace(*input) == "" {
+		fail(2, "порожній шлях --input")
+	}
+
+	var dataset analyzer.Dataset
+	var err error
+
+	if *mode == "online" {
+		if provided["input"] {
+			fail(2, "--input заборонено в режимі online")
+		}
+
+		if *count < 5 || *count > 100 {
+			fail(2, "кількість має бути від 5 до 100")
+		}
+
+		article := strings.TrimSpace(*subject)
+
+		if article == "" {
+			fail(2, "назва статті не може бути порожньою")
+		}
+
+		if len([]rune(article)) > 100 {
+			fail(2, "назва статті не може перевищувати 100 символів")
+		}
+
+		var values []int
+		var usedSeed *int64
+
+		if provided["seed"] {
+			values, err = pageviews.GenerateWithSeed(
+				*count, article, *seed,
+			)
+			usedSeed = seed
+		} else {
+			values, err = pageviews.Generate(*count, article)
+		}
+
+		if err != nil {
+			fail(1, "помилка генератора: "+err.Error())
+		}
+
+		if len(values) != *count {
+			fail(1, "генератор повернув неправильну кількість значень")
+		}
+
+		dataset = analyzer.Dataset{
+			SchemaVersion: 1,
+			Variant:       11,
+			Subject:       article,
+			Values:        values,
+			Unit:          "перегляди/добу",
+			Source:        "generator",
+			ObtainedAt:    time.Now().Format(time.RFC3339),
+			Seed:          usedSeed,
+		}
 	} else {
-		values, err = pageviews.Generate(*count, article)
-	}
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "Помилка генератора:", err)
-		os.Exit(1)
-	}
-	if len(values) != *count {
-		fmt.Fprintf(os.Stderr, "Помилка: очікувалось %d значень, отримано %d\n", *count, len(values))
-		os.Exit(1)
-	}
-	for i, v := range values {
-		if v < 0 || v > 1000000 {
-			fmt.Fprintf(os.Stderr, "Помилка: значення %d поза діапазоном (індекс %d)\n", v, i)
-			os.Exit(1)
+		for _, name := range []string{
+			"count", "subject", "seed", "save",
+		} {
+			if provided[name] {
+				fail(2, "--"+name+" заборонено в режимі offline")
+			}
+		}
+
+		dataset, err = analyzer.LoadDataset(*input)
+		if err != nil {
+			fail(1, "читання "+*input+": "+err.Error())
 		}
 	}
-	result, err := analyzer.Analyze(values)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "Помилка аналізу:", err)
-		os.Exit(1)
-	}
-	fmt.Printf("Стаття: %s\nДані (переглядів/добу): %v\n", article, values)
 
-	fmt.Println("Варіант 11 — Перегляди Вікіпедії")
-	fmt.Println("Показник: перегляди статті за добу; одиниця: перегляди/добу; діапазон: 0–1000000")
-	for _, name := range categoryNames {
-		fmt.Println("Категорія:", name)
+	if err := dataset.Validate(); err != nil {
+		fail(1, err.Error())
 	}
+
+	result, err := analyzer.Analyze(dataset.Values)
+	if err != nil {
+		fail(1, err.Error())
+	}
+
+	printResult(dataset, result, *mode)
+
+	if provided["save"] {
+		data, err := analyzer.EncodeDataset(dataset)
+		if err != nil {
+			fail(1, err.Error())
+		}
+
+		if err := analyzer.WriteNewFile(*save, data); err != nil {
+			fail(1, "запис "+*save+": "+err.Error())
+		}
+
+		fmt.Println("JSON збережено:", *save)
+	}
+}
+
+func printResult(
+	d analyzer.Dataset,
+	result analyzer.AnalysisResult,
+	mode string,
+) {
+	fmt.Println("Варіант 11 — Перегляди Вікіпедії")
+	fmt.Println("Режим:", mode)
+	fmt.Println("Стаття:", d.Subject)
+	fmt.Println("Походження:", d.Source)
+	fmt.Println("Час отримання:", d.ObtainedAt)
+	fmt.Println("Одиниця:", d.Unit)
+
+	if d.Seed != nil {
+		fmt.Println("Seed:", *d.Seed)
+	}
+
+	fmt.Println("Дані:", d.Values)
 	fmt.Println("Кількість днів:", result.Count)
 	fmt.Println("Сума переглядів:", result.Sum)
 	fmt.Println("Мінімум:", result.Min)
 	fmt.Println("Максимум:", result.Max)
 	fmt.Printf("Середнє: %.2f\n", result.Average)
+
 	fmt.Println("Категорії:")
+
 	for i, name := range categoryNames {
 		fmt.Printf("  %s: %d\n", name, result.Categories[i])
 	}
 
 	fmt.Println("Повтори (вкладені цикли):")
-	foundNested := false
-	for _, v := range analyzer.SortedRepeatValues(result.NestedCounts) {
-		count := result.NestedCounts[v]
-		if count > 1 {
-			fmt.Printf("  %d — %d разів\n", v, count)
-			foundNested = true
-		}
-	}
-	if !foundNested {
-		fmt.Println("  Повторів немає")
-	}
+	printRepeats(result.NestedCounts)
 
 	fmt.Println("Повтори (map):")
-	foundMap := false
-	for _, v := range analyzer.SortedRepeatValues(result.MapCounts) {
-		count := result.MapCounts[v]
-		if count > 1 {
-			fmt.Printf("  %d — %d разів\n", v, count)
-			foundMap = true
-		}
-	}
-	if !foundMap {
+	printRepeats(result.MapCounts)
+
+	fmt.Printf(
+		"Результати алгоритмів збігаються: %t\n",
+		result.Match,
+	)
+}
+
+func printRepeats(counts map[int]int) {
+	values := analyzer.SortedRepeatValues(counts)
+
+	if len(values) == 0 {
 		fmt.Println("  Повторів немає")
+		return
 	}
 
-	fmt.Printf("Результати алгоритмів збігаються: %t\n", result.Match)
+	for _, value := range values {
+		fmt.Printf("  %d — %d разів\n", value, counts[value])
+	}
 }
