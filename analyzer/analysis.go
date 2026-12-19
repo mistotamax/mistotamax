@@ -148,3 +148,9 @@ func SortedRepeatValues(counts map[int]int) []int {
 	sort.Ints(values)
 	return values
 }
+func (input AnalysisInput) ViewsAt(index int) (int, error) {
+	if index < 0 || index >= len(input.values) {
+		return 0, fmt.Errorf("індекс дня поза діапазоном")
+	}
+	return input.values[index], nil
+}

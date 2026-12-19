@@ -47,12 +47,14 @@ func printHelp() {
 	fmt.Println("  analyze --count 5 --subject \"Кібербезпека\" --seed 42")
 	fmt.Println("  help")
 	fmt.Println("  version")
+	fmt.Println("  --day N — перегляди за номером дня")
 }
 
 func runAnalyze() {
 	count := flag.Int("count", 0, "Кількість днів")
 	subject := flag.String("subject", "", "Назва статті")
 	seed := flag.Int64("seed", 0, "Початкове значення генератора")
+	day := flag.Int("day", 0, "Номер дня")
 	flag.CommandLine.Parse(os.Args[2:])
 	if flag.NArg() > 0 {
 		fmt.Fprintln(os.Stderr, "Помилка: зайві аргументи")
@@ -63,7 +65,17 @@ func runAnalyze() {
 		fmt.Fprintln(os.Stderr, "Помилка: кількість має бути від 5 до 100")
 		os.Exit(2)
 	}
+	dayProvided := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "day" {
+			dayProvided = true
+		}
+	})
 
+	if dayProvided && (*day < 1 || *day > *count) {
+		fmt.Fprintln(os.Stderr, "Помилка: номер дня поза діапазоном")
+		os.Exit(2)
+	}
 	article := strings.TrimSpace(*subject)
 	if article == "" {
 		fmt.Fprintln(os.Stderr, "Помилка: назва статті не може бути порожньою")
@@ -119,6 +131,21 @@ func runAnalyze() {
 	fmt.Println("Мінімум:", result.Min)
 	fmt.Println("Максимум:", result.Max)
 	fmt.Printf("Середнє: %.2f\n", result.Average)
+	if dayProvided {
+		input, err := analyzer.NewAnalysisInput(values)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
+		views, err := input.ViewsAt(*day - 1)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
+		fmt.Printf("День №%d: %d переглядів\n", *day, views)
+	}
 	fmt.Println("Категорії:")
 	for i, name := range categoryNames {
 		fmt.Printf("  %s: %d\n", name, result.Categories[i])

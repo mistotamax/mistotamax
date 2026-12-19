@@ -141,3 +141,21 @@ func TestSortedRepeatValues(t *testing.T) {
 		t.Errorf("отримано %v, очікувалось %v", got, want)
 	}
 }
+
+func TestViewsAt(t *testing.T) {
+	input, err := NewAnalysisInput([]int{100, 100, 0, 500, 800})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	views, err := input.ViewsAt(1)
+	if err != nil || views != 100 {
+		t.Fatalf("Expected 100, got %d, error: %v", views, err)
+	}
+
+	for _, index := range []int{-1, 5} {
+		if _, err := input.ViewsAt(index); err == nil {
+			t.Errorf("Expected error for index %d", index)
+		}
+	}
+}
