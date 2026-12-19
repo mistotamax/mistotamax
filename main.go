@@ -46,6 +46,27 @@ func analyze(values []int) {
 		frequencies[v]++
 	}
 	fmt.Printf("Кількість днів: %d\nСума переглядів: %d\nМінімум: %d\nМаксимум: %d\nСереднє: %.2f переглядів/добу\n", len(values), sum, min, max, float64(sum)/float64(len(values)))
+
+	average := float64(sum) / float64(len(values))
+	aboveCount := 0
+	firstDay := 0
+
+	for i, v := range values {
+		if float64(v) > average {
+			aboveCount++
+			if firstDay == 0 {
+				firstDay = i + 1
+			}
+		}
+	}
+
+	fmt.Printf("Днів вище середнього: %d\n", aboveCount)
+
+	if aboveCount == 0 {
+		fmt.Println("Днів вище середнього немає")
+	} else {
+		fmt.Printf("Перший день вище середнього: №%d\n", firstDay)
+	}
 	fmt.Println("Категорії:")
 	for i, name := range categoryNames {
 		fmt.Printf("  %s: %d\n", name, categories[i])
