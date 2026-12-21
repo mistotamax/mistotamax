@@ -1,12 +1,9 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"os"
 	"reflect"
-	"strconv"
-	"strings"
 
 	"github.com/compilyator/VNTU_GoLang/labs/Lab2Data/pageviews"
 )
@@ -127,48 +124,48 @@ func main() {
 	for _, name := range categoryNames {
 		fmt.Println("Категорія:", name)
 	}
-	reader := bufio.NewReader(os.Stdin)
+	var count int
+	var article string
+
 	fmt.Print("Введіть кількість днів (5–100): ")
-	countText, err := reader.ReadString('\n')
-	if err != nil && len(countText) == 0 {
-		fmt.Fprintln(os.Stderr, "Помилка читання кількості:", err)
-		return
-	}
-	count, err := strconv.Atoi(strings.TrimSpace(countText))
+
+	_, err := fmt.Scan(&count)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "Помилка: кількість має бути цілим числом")
+		fmt.Println("Помилка: введіть ціле число")
 		return
 	}
+
 	if count < 5 || count > 100 {
-		fmt.Fprintln(os.Stderr, "Помилка: кількість має бути від 5 до 100")
+		fmt.Println("Помилка: кількість має бути від 5 до 100")
 		return
 	}
+
 	fmt.Print("Введіть назву статті Вікіпедії: ")
-	articleText, err := reader.ReadString('\n')
-	if err != nil && len(articleText) == 0 {
-		fmt.Fprintln(os.Stderr, "Помилка читання назви статті:", err)
+
+	_, err = fmt.Scan(&article)
+	if err != nil {
+		fmt.Println("Помилка введення назви статті")
 		return
 	}
-	article := strings.TrimSpace(articleText)
-	if article == "" {
-		fmt.Fprintln(os.Stderr, "Помилка: назва статті не може бути порожньою")
-		return
-	}
+
 	values, err := pageviews.Generate(count, article)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "Помилка генератора:", err)
+		fmt.Fprintln(os.Stderr, "Помилка генерації:", err)
 		return
 	}
+
 	if len(values) != count {
-		fmt.Fprintf(os.Stderr, "Помилка: очікувалось %d значень, отримано %d\n", count, len(values))
+		fmt.Println("Помилка: неправильна кількість значень")
 		return
 	}
-	for i, v := range values {
+
+	for _, v := range values {
 		if v < 0 || v > 1000000 {
-			fmt.Fprintf(os.Stderr, "Помилка: значення %d поза діапазоном (індекс %d)\n", v, i)
+			fmt.Println("Помилка: значення поза діапазоном")
 			return
 		}
 	}
-	fmt.Printf("Стаття: %s\nДані (переглядів/добу): %v\n", article, values)
+
+	fmt.Println("Отримані дані:", values)
 	analyze(values)
 }
