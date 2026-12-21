@@ -34,13 +34,15 @@ func main() {
 		fail(2, "не вказано команду. Використайте help")
 	}
 
-	if os.Args[1] != "analyze" && len(os.Args) > 2 {
+	if os.Args[1] != "analyze" && os.Args[1] != "export-above-average" && len(os.Args) > 2 {
 		fail(2, "зайві аргументи")
 	}
 
 	switch os.Args[1] {
 	case "analyze":
 		runAnalyze()
+	case "export-above-average":
+		runExportAboveAverage()
 	case "help", "--help", "-h":
 		printHelp()
 	case "version":
@@ -57,6 +59,7 @@ func printHelp() {
 	fmt.Println("  analyze --mode online --count 5 --subject \"Кібербезпека\"")
 	fmt.Println("  analyze --mode online --count 5 --subject Wiki --seed 42 --save dataset.json")
 	fmt.Println("  analyze --mode offline --input dataset.json")
+	fmt.Println("  export-above-average --input dataset.json --output above-average.json")
 	fmt.Println("  help")
 	fmt.Println("  version")
 	fmt.Println("Типовий режим: online")
